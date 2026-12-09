@@ -1,0 +1,9 @@
+approach,change,val_MAE,test_MAE,test_MAE_std,test_RMSE,test_MAE_high,Selected
+1 Persistence (same as today),baseline,18.47,33.16,,40.72,26.63,
+2 Monthly climatology,train monthly mean,34.13,32.81,,39.75,47.8,
+3 Ridge regression,"alpha=10, all feature groups",15.69,24.47,,30.37,22.23,
+4 Gradient boosting (HistGB),"{'d': 3, 'lr': 0.08, 'loss': 'squared_error'}",15.12,21.41,,27.33,18.82,
+5 Own MLP (mean of seeds),"residual MLP, all features {'h': 64, 'blocks': 2, 'p': 0.1, 'lr': 0.002}",13.22,21.32,0.33,25.87,16.75,
+5 Own MLP ensemble x5,"residual MLP, all features {'h': 64, 'blocks': 2, 'p': 0.1, 'lr': 0.002}",13.22,20.57,,25.87,16.75,YES
+6 Own GRU (mean of seeds),"7-day sequence input {'h': 32, 'layers': 1, 'p': 0.1, 'lr': 0.003}",14.58,22.0,0.23,27.84,18.93,
+6 Own GRU ensemble x5,"7-day sequence input {'h': 32, 'layers': 1, 'p': 0.1, 'lr': 0.003}",14.58,21.87,,27.84,18.93,
