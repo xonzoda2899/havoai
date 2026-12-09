@@ -1,0 +1,8 @@
+setting,n_features,val_MAE,test_MAE,test_MAE_high
+all feature groups,34,15.12,21.41,18.82
+without lag features,26,16.62,28.02,22.33
+without weather today,20,15.82,22.22,20.39
+without tomorrow weather,26,17.14,25.54,26.52
+without calendar,30,15.2,21.53,18.6
++ gases/PM10/satellite columns,37,15.27,21.59,19.31
++ CAMS model features,39,14.82,22.9,21.74
