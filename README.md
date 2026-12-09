@@ -10,10 +10,14 @@ Course: Artificial Intelligence [202602-SOC4040], Inha University in Tashkent, F
 ## Team
 
 | Name | Student ID | Part of the work |
+| Name | Student ID | Part of the work |
 |---|---|---|
-| [fill in] | [fill in] | [fill in] |
-| [fill in] | [fill in] | [fill in] |
-| [fill in] | [fill in] | [fill in] |
+| Xonzoda Qutbillayeva | U2310214 | Cause labels and analysis; web UI, model loading, input checks, repo and demo backup video |
+| Samira Ikromova | U2310096 | Baselines and our own MLP; our own GRU, driver classification head, ablations, experiment log |
+| Dilyoraxon Bozorova | U2310064 | Baselines and our own MLP; our own GRU, driver classification head, ablations, experiment log |
+| Xadiyja Norboyeva | U2310187 | Cause labels and analysis; web UI, model loading, input checks, repo and demo backup video |
+| Marjona Shadiyeva | U2310241 | Data acquisition: API tokens, history download, live data logging |
+| Javohir Qurbonaliyev | U2310212 | Cleaning and pipeline: merge, time alignment, gap filling, outlier removal, features, time-based split |
 
 ## Run the demo (about 10 minutes the first time)
 
