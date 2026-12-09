@@ -1,0 +1,10 @@
+torch
+scikit-learn==1.6.1
+pandas
+numpy
+joblib
+fastapi
+uvicorn
+httpx
+requests
+python-dotenv
