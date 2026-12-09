@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HavoAI: tomorrow's air quality in Tashkent</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2335596d'/%3E%3Cpath d='M12 24h40M12 34h30M12 44h36' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{--haze:#e3e8eb;--ink:#15222b;--steel:#35596d;--paper:#f8fafb;--mute:#51626d;--line:#c5d0d6;--bad:#7a1f16;--badbg:#fde9e7;--badline:#e3a49d;--panel:#8a9aa5;--panel-ink:#fff;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--haze);color:var(--ink);font:400 16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:28px 16px 64px}
+header{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:flex-end;justify-content:space-between;margin-bottom:22px}
+h1{font-size:clamp(26px,4.6vw,42px);line-height:1.05;letter-spacing:-.02em;font-weight:800;margin:0 0 6px}
+.sub{margin:0;color:var(--mute);max-width:56ch}
+.modes{display:inline-flex;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+.modes button{border:0;background:transparent;padding:9px 16px;border-radius:7px;font:inherit;font-weight:600;color:var(--mute);cursor:pointer}
+.modes button[aria-selected=true]{background:var(--ink);color:#fff}
+:focus-visible{outline:3px solid var(--steel);outline-offset:2px}
+.status{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px;padding:0;list-style:none;font-size:14px}
+.status li{background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:3px 12px;color:var(--mute)}
+.status li b{color:var(--ink);font-weight:600}
+.status li.ok b::before{content:"\2713  "}.status li.bad{border-color:var(--badline);background:var(--badbg)}.status li.bad b{color:var(--bad)}.status li.bad b::before{content:"! "}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.card h2{font-size:17px;margin:0 0 10px}
+.panel{background:var(--panel);color:var(--panel-ink);border-radius:14px;padding:24px 22px 22px;transition:background .35s}
+.panel .when{margin:0;opacity:.9}
+.panel .num{font-size:clamp(76px,16vw,132px);font-weight:800;line-height:.95;letter-spacing:-.04em;margin:8px 0 2px;min-height:0}.panel .num:empty{display:none}
+.panel .cat{font-size:24px;font-weight:700;margin:0}
+.panel .src{margin:14px 0 0;font-size:14px;opacity:.92}
+.ruler{position:relative;height:14px;border-radius:7px;margin:36px 0 6px;box-shadow:0 0 0 2px rgba(255,255,255,.9);background:linear-gradient(90deg,#00a65a 0 12.5%,#f2c230 12.5% 25%,#f28a30 25% 37.5%,#d9383a 37.5% 50%,#8a3f98 50% 75%,#6b1d2e 75%)}
+.pin{position:absolute;top:-8px;width:4px;height:28px;margin-left:-2px;background:#15222b;border-radius:2px;box-shadow:0 0 0 1.5px #fff}
+.pin span{position:absolute;bottom:32px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:700;white-space:nowrap;background:#15222b;color:#fff;padding:1px 7px;border-radius:5px}
+.pin.toleft span{left:auto;right:-3px;transform:none}.pin.toright span{left:-3px;transform:none}
+.pin.act{background:#fff;box-shadow:0 0 0 1.5px #15222b}.pin.act span{background:#fff;color:#15222b;box-shadow:0 0 0 1.5px #15222b}
+.ticks{position:relative;height:18px;font-size:12px;margin:0}.ticks span{position:absolute;transform:translateX(-50%);opacity:.95}.ticks span:first-child{transform:none}.ticks span:last-child{transform:translateX(-100%)}
+.cmp{margin:14px 0 0;font-weight:600}
+.cause p{margin:0 0 6px}.cause .name{font-size:19px;font-weight:700}.note{font-size:14px;color:var(--mute)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:5px 0;border-bottom:1px solid var(--line)}th{font-weight:600;color:var(--mute);padding-right:10px}td.n{text-align:right;font-variant-numeric:tabular-nums}
+.warn{background:#fff7e0;border:1px solid #ecd48a;border-radius:8px;padding:9px 12px;margin:12px 0 0;font-size:14px}
+.warn ul{margin:0;padding-left:18px}
+.err{margin:0 0 16px;background:var(--badbg);border:1px solid var(--badline);color:var(--bad);border-radius:12px;padding:16px 18px}
+.err p{margin:0 0 10px;font-weight:600}.err button,.go{font:inherit;font-weight:700;border-radius:8px;cursor:pointer}
+.err button{background:#fff;border:1px solid var(--badline);color:var(--bad);padding:7px 14px;margin-right:8px}
+form{margin:0 0 16px}
+label{display:block;font-size:14px;color:var(--mute);margin:0 0 3px}
+input{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:7px;font:inherit;background:#fff;color:var(--ink)}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 12px}
+@media(max-width:480px){.row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.go{background:var(--steel);color:#fff;border:0;padding:11px 20px}.go:disabled{opacity:.6;cursor:wait}
+details{margin:0 0 12px}summary{cursor:pointer;font-weight:600}
+fieldset{border:0;padding:0;margin:10px 0 0}legend{font-weight:600;font-size:14px;padding:0;margin:0 0 6px}
+.hidden{display:none}.hint{font-size:14px;color:var(--mute);margin:8px 0 0}
+.chart{margin-top:6px}.chart text{font:12px system-ui,sans-serif;fill:var(--mute)}
+footer{margin-top:28px;font-size:13px;color:var(--mute);max-width:80ch}footer a{color:var(--steel)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div>
+    <h1>Tomorrow's air quality in Tashkent</h1>
+    <p class="sub">HavoAI forecasts tomorrow's PM2.5 (in AQI units) from the last days of air quality and the weather forecast.</p>
+  </div>
+  <div class="modes" role="tablist" aria-label="Mode">
+    <button role="tab" id="m-live" aria-selected="true">Live</button>
+    <button role="tab" id="m-past" aria-selected="false">Past date</button>
+    <button role="tab" id="m-man" aria-selected="false">Manual</button>
+  </div>
+</header>
+<ul class="status" id="status" aria-label="Status of the data sources"></ul>
+
+<div id="live-tools" style="margin-bottom:16px"><button class="go" id="refresh" type="button">Refresh forecast</button></div>
+
+<form id="f-past" class="hidden" novalidate>
+  <label for="d">Day to forecast from (the forecast is for the next day)</label>
+  <div class="row"><div><input id="d" type="date"></div><div><button class="go" type="submit">Forecast tomorrow</button></div></div>
+  <p class="hint" id="past-hint"></p>
+</form>
+
+<form id="f-man" class="hidden" novalidate>
+  <div class="row"><div><label for="md">Today's date</label><input id="md" type="date"></div></div>
+  <div class="row" id="g-pm"></div>
+  <details><summary>Weather (optional)</summary>
+    <p class="hint">Leave empty to use the weather table or the live weather service. Anything you type replaces it.</p>
+    <fieldset><legend>Today</legend><div class="row" id="g-today"></div></fieldset>
+    <fieldset><legend>Tomorrow's forecast</legend><div class="row" id="g-tom"></div></fieldset>
+  </details>
+  <button class="go" type="submit">Forecast tomorrow</button>
+</form>
+
+<div id="error" class="err hidden" role="alert"></div>
+
+<div class="grid" id="result" aria-live="polite">
+  <section>
+    <div class="panel" id="panel"><p class="when" id="when">Loading the forecast</p><p class="num" id="num"></p><p class="cat" id="cat"></p><div id="ruler-box"></div><p class="src" id="src"></p></div>
+  </section>
+  <section>
+    <div class="card cause" id="cause-card"></div>
+    <div class="card hidden" id="inputs-card" style="margin-top:14px"></div>
+  </section>
+</div>
+<footer>
+  Data: PM2.5 from the <a href="https://aqicn.org/" target="_blank" rel="noopener">World Air Quality Index project</a> (station Tashkent US Embassy, with the US Department of State and Uzhydromet as data sources);
+  weather from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>.
+  Forecasts are estimates made by a student project model. They are not official health warnings.
+</footer>
+</main>
+<script>
+const API = '/api';
+const $ = id => document.getElementById(id);
+const COLORS = {'Good':['#00a65a','#fff'],'Moderate':['#f2c230','#15222b'],'Unhealthy for sensitive groups':['#f28a30','#15222b'],'Unhealthy':['#d9383a','#fff'],'Very unhealthy':['#8a3f98','#fff'],'Hazardous':['#6b1d2e','#fff']};
+const CAUSES = {heating_inversion:'Winter heating with a temperature inversion',traffic:'Traffic emissions',dust:'Dust',mixed_other:'A mix of sources or other causes',no_episode:'No pollution episode expected'};
+const FIELDS = {
+  pm:[['pm25_two_days_ago','PM2.5 two days ago',0,500,1],['pm25_yesterday','PM2.5 yesterday',0,500,1],['pm25_today','PM2.5 today',0,500,1]],
+  today:[['temp_mean','Mean temp (°C)',-30,45,.1],['temp_min','Min temp (°C)',-30,45,.1],['temp_max','Max temp (°C)',-30,45,.1],['humidity_mean','Humidity (%)',0,100,1],['pressure_mean','Pressure (hPa)',800,1100,.1],['wind_speed_mean','Wind (km/h)',0,200,.1],['wind_dir_deg','Wind from (°)',0,360,1],['precip_sum','Rain (mm)',0,300,.1],['blh_mean','Boundary layer (m)',0,6000,1]],
+  tom:[['temp_mean','Mean temp (°C)',-30,45,.1],['wind_speed_mean','Wind (km/h)',0,200,.1],['blh_mean','Boundary layer (m)',0,6000,1],['precip_sum','Rain (mm)',0,300,.1],['humidity_mean','Humidity (%)',0,100,1],['pressure_mean','Pressure (hPa)',800,1100,.1]]
+};
+function el(tag, text, cls){ const e=document.createElement(tag); if(text!=null) e.textContent=text; if(cls) e.className=cls; return e; }
+function clear(n){ while(n.firstChild) n.removeChild(n.firstChild); }
+function build(box, list, pre){ const b=$(box); for(const [k,l,mn,mx,st] of list){ const w=el('div'); const lab=el('label',l); lab.htmlFor=pre+k;
+  const i=el('input'); i.id=pre+k; i.type='number'; i.step=st; i.min=mn; i.max=mx; i.inputMode='decimal'; w.append(lab,i); b.append(w); } }
+build('g-pm',FIELDS.pm,'pm-'); build('g-today',FIELDS.today,'td-'); build('g-tom',FIELDS.tom,'tm-');
+const today = new Date(Date.now()+5*3600e3).toISOString().slice(0,10);   // Tashkent date
+$('md').value = today;
+
+let mode='live';
+function setMode(m){ mode=m; for(const [id,k] of [['m-live','live'],['m-past','past'],['m-man','man']]) $(id).setAttribute('aria-selected', k===m);
+  $('live-tools').classList.toggle('hidden', m!=='live'); $('f-past').classList.toggle('hidden', m!=='past'); $('f-man').classList.toggle('hidden', m!=='man');
+  showError(''); if(m==='live') loadLive(); else reset(m==='past'?'Pick a day and press Forecast tomorrow.':'Enter the PM2.5 of the last 3 days and press Forecast tomorrow.'); }
+$('m-live').onclick=()=>setMode('live'); $('m-past').onclick=()=>setMode('past'); $('m-man').onclick=()=>setMode('man');
+
+function reset(msg){ $('panel').style.setProperty('--panel','#8a9aa5'); $('panel').style.setProperty('--panel-ink','#fff'); $('when').textContent='No forecast yet'; $('num').textContent=''; $('cat').textContent=msg||'';
+  clear($('ruler-box')); $('src').textContent=''; clear($('cause-card')); $('cause-card').classList.add('hidden'); $('inputs-card').classList.add('hidden'); }
+
+function showError(msg, fallback){ const e=$('error'); clear(e); e.classList.toggle('hidden', !msg); if(!msg) return;
+  e.append(el('p',msg)); const offered = fallback||['past','manual'];
+  if(mode==='live' || fallback){ if(offered.includes('past')){ const b=el('button','Use Past date'); b.type='button'; b.onclick=()=>setMode('past'); e.append(b); }
+    if(offered.includes('manual')){ const b=el('button','Use Manual input'); b.type='button'; b.onclick=()=>setMode('man'); e.append(b); } } }
+
+async function call(path, opts, btn){
+  showError(''); if(btn){ btn.disabled=true; btn.dataset.t=btn.textContent; btn.textContent='Working...'; }
+  try{
+    let r; try{ r = await fetch(API+path, opts); }catch{ throw {message:'The app server is not running. Start it with: uvicorn app:app --port 8000'}; }
+    let j; try{ j = await r.json(); }catch{ throw {message:'The server sent an unreadable answer. Try again.'}; }
+    if(!r.ok) throw {message: j.detail || 'Something went wrong.', fallback: j.fallback};
+    return j;
+  } finally { if(btn){ btn.disabled=false; btn.textContent=btn.dataset.t; } }
+}
+
+async function loadLive(){
+  reset('Loading...'); $('when').textContent='Fetching live data';
+  try{ render(await call('/forecast', {}, $('refresh'))); }catch(e){ reset('No live forecast'); $('when').textContent='Live data unavailable'; showError(e.message, e.fallback||['past','manual']); }
+  loadStatus();
+}
+$('refresh').onclick=loadLive;
+
+$('f-past').onsubmit=async e=>{ e.preventDefault(); const d=$('d').value; if(!d) return showError('Pick a date.');
+  try{ render(await call('/forecast/past?date='+encodeURIComponent(d), {}, e.submitter)); }catch(x){ showError(x.message); } };
+
+function grab(list, pre, required){ const o={}; for(const [k,l,mn,mx] of list){ const raw=$(pre+k).value.trim();
+  if(raw===''){ if(required) throw new Error(`Enter a value for "${l}".`); continue; }
+  const v=Number(raw); if(!isFinite(v)||v<mn||v>mx) throw new Error(`"${l}" must be between ${mn} and ${mx}.`); o[k]=v; } return o; }
+$('f-man').onsubmit=async e=>{ e.preventDefault(); let body;
+  try{ if(!$('md').value) throw new Error('Pick today\'s date.');
+    const pm=grab(FIELDS.pm,'pm-',true), t=grab(FIELDS.today,'td-',false), n=grab(FIELDS.tom,'tm-',false);
+    if(t.temp_min!=null && t.temp_max!=null && t.temp_min>t.temp_max) throw new Error('Min temp cannot be above max temp.');
+    body={date:$('md').value, ...pm, today:t, tomorrow:n};
+  }catch(x){ return showError(x.message); }
+  try{ render(await call('/forecast/manual', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}, e.submitter)); }catch(x){ showError(x.message); } };
+
+function fmtTime(iso){ if(!iso) return ''; const m=String(iso).match(/(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/); return m? `${m[1]} ${m[2]}` : iso; }
+const pos = v => Math.min(Math.max(v,0),400)/400*100;
+
+function render(j){
+  const [bg,fg]=COLORS[j.category]||['#8a9aa5','#fff']; const p=$('panel'); p.style.setProperty('--panel',bg); p.style.setProperty('--panel-ink',fg);
+  $('when').textContent='Forecast for '+j.forecast_for; $('num').textContent=Math.round(j.pm25_aqi); $('cat').textContent=j.category;
+  const rb=$('ruler-box'); clear(rb); const ruler=el('div',null,'ruler'); ruler.setAttribute('aria-hidden','true');
+  const pin=(v,label,cls)=>{ const d=el('div',null,'pin'+(cls?' '+cls:'')); d.style.left=pos(v)+'%'; d.append(el('span',label)); ruler.append(d); };
+  if(j.actual!=null){ const fl=j.pm25_aqi<=j.actual; pin(j.pm25_aqi,'Forecast',fl?'toleft':'toright'); pin(j.actual,'Actual','act '+(fl?'toright':'toleft')); } else pin(j.pm25_aqi,'Forecast'); rb.append(ruler);
+  const ticks=el('p',null,'ticks'); ticks.setAttribute('aria-hidden','true'); for(const [v,t] of [[0,'0'],[50,'50'],[100,'100'],[150,'150'],[200,'200'],[300,'300'],[400,'400+']]){ const sp=el('span',t); sp.style.left=pos(v)+'%'; ticks.append(sp); } rb.append(ticks);
+  if(j.actual!=null) rb.append(el('p',`Actual next day: ${j.actual} (${j.actual_category}). Off by ${Math.abs(j.pm25_aqi-j.actual).toFixed(1)} AQI points.`,'cmp'));
+  const label={live:'Live data',past:'Replay from the project data',manual:'Manual input'}[j.source]||j.source;
+  $('src').textContent = j.source==='live' ? `${label}. Station: ${j.station||'Tashkent US Embassy'}. PM2.5 updated ${fmtTime(j.inputs_as_of.pm25)}.` : `${label}. Forecast made from ${j.inputs_as_of.pm25}.`;
+
+  const c=$('cause-card'); clear(c); c.classList.remove('hidden'); c.append(el('h2','Likely driver'), el('p',CAUSES[j.cause]||j.cause.replace(/_/g,' '),'name'),
+    el('p',`Model confidence: ${Math.round(j.cause_probability*100)}%`), el('p','This is an estimate from our own rules, not a measurement.','note'),
+    el('p',`Forecast model: ${String(j.model).toUpperCase()}. PM2.5 is in AQI units.`,'note'));
+
+  const ic=$('inputs-card'); clear(ic); ic.classList.remove('hidden');
+  if(j.pm25_used){
+    ic.append(el('h2','What this forecast used'));
+    const t=el('table'); const head=el('tr'); head.append(el('th','PM2.5 (AQI)'), el('th','')); t.append(head);
+    const names=['2 days ago','Yesterday','Today (so far)']; j.pm25_used.forEach((r,i)=>{ const tr=el('tr'); tr.append(el('td',`${names[i]} (${r.date})`), el('td',String(r.pm25),'n')); t.append(tr); }); ic.append(t);
+    ic.append(chart(j));
+    const w=j.weather_used; if(w){ const wt=el('table'); wt.style.marginTop='12px'; const h=el('tr'); h.append(el('th','Weather'),el('th','Today'),el('th','Tomorrow')); wt.append(h);
+      for(const [k,l,u] of [['temp_mean','Mean temperature','°C'],['wind_speed_mean','Wind','km/h'],['precip_sum','Rain','mm'],['humidity_mean','Humidity','%'],['pressure_mean','Pressure','hPa'],['blh_mean','Boundary layer','m']]){
+        const tr=el('tr'); tr.append(el('td',`${l} (${u})`), el('td',String(w.today[k]),'n'), el('td',String(w.tomorrow[k]),'n')); wt.append(tr); } ic.append(wt);
+      ic.append(el('p','Tomorrow\'s wind and rain move the forecast the most.','hint')); }
+  } else { ic.append(el('h2','About this forecast'), el('p', j.source==='past' ? 'The model saw only the data up to the chosen day, plus the weather of the next day. The real value is shown for comparison.' : 'The model used the PM2.5 you entered and the weather from the table or the live weather service.','note')); }
+  if(j.warnings && j.warnings.length){ const w=el('div',null,'warn'); const ul=el('ul'); j.warnings.forEach(x=>ul.append(el('li',x))); w.append(ul); ic.append(w); }
+}
+
+function chart(j){   // small line chart: the PM2.5 days used, then tomorrow's forecast
+  const ns='http://www.w3.org/2000/svg', pts=j.pm25_used.map(r=>r.pm25).concat([j.pm25_aqi]); const W=320,H=120,L=30,R=34,T=12,B=24;
+  const mx=Math.max(...pts,60)*1.1, x=i=>L+i*(W-L-R)/(pts.length-1), y=v=>T+(H-T-B)*(1-v/mx);
+  const s=document.createElementNS(ns,'svg'); s.setAttribute('viewBox',`0 0 ${W} ${H}`); s.setAttribute('class','chart'); s.setAttribute('role','img');
+  s.setAttribute('aria-label','PM2.5 of the last days and the forecast for tomorrow');
+  const mk=(n,a)=>{ const e=document.createElementNS(ns,n); for(const k in a) e.setAttribute(k,a[k]); return e; };
+  s.append(mk('line',{x1:L,y1:y(0),x2:W-R,y2:y(0),stroke:'#c5d0d6'}));
+  s.append(mk('polyline',{points:pts.slice(0,-1).map((v,i)=>`${x(i)},${y(v)}`).join(' '),fill:'none',stroke:'#35596d','stroke-width':2.5}));
+  s.append(mk('line',{x1:x(pts.length-2),y1:y(pts[pts.length-2]),x2:x(pts.length-1),y2:y(pts[pts.length-1]),stroke:'#35596d','stroke-width':2.5,'stroke-dasharray':'5 4'}));
+  pts.forEach((v,i)=>{ s.append(mk('circle',{cx:x(i),cy:y(v),r:i===pts.length-1?5:3.5,fill:i===pts.length-1?'#fff':'#35596d',stroke:'#35596d','stroke-width':2}));
+    const t=mk('text',{x:x(i),y:y(v)-9,'text-anchor':'middle'}); t.textContent=Math.round(v); s.append(t);
+    const d=mk('text',{x:x(i),y:H-6,'text-anchor':'middle'}); d.textContent=i===pts.length-1?'tomorrow':['-2d','-1d','today'][i]; s.append(d); });
+  return s;
+}
+
+async function loadStatus(){
+  const ul=$('status'); clear(ul);
+  const chip=(name,state,text)=>{ const li=el('li',null,state); li.append(el('b',name+' ')); li.append(document.createTextNode(text)); ul.append(li); };
+  try{
+    const h=await (await fetch(API+'/health')).json();
+    chip('Model', h.models_loaded?'ok':'bad', h.models_loaded?'loaded':'not loaded: '+(h.problem||''));
+    const L=h.live||{};
+    chip('PM2.5', L.pm25_ok===true?'ok':(L.pm25_ok===false?'bad':''), L.pm25_ok===true?'updated '+fmtTime(L.last_pm25): L.pm25_ok===false? 'unavailable': (L.pm25_token_set?'not checked yet':'no token set'));
+    chip('Weather', L.weather_ok===true?'ok':(L.weather_ok===false?'bad':''), L.weather_ok===true?'updated '+fmtTime(L.last_weather): L.weather_ok===false?'unavailable':'not checked yet');
+  }catch{ chip('Server','bad','not reachable'); }
+}
+
+(async function init(){
+  try{ const m=await (await fetch(API+'/meta')).json(); $('d').min=m.past_min; $('d').max=m.past_max; $('d').value='2025-01-15';
+    $('past-hint').textContent=`The project data covers ${m.past_min} to ${m.past_max}. The page then shows what really happened the next day.`; }
+  catch{ $('d').value='2025-01-15'; }
+  loadStatus(); loadLive();
+})();
+</script>
+</body>
+</html>
